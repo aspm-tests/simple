@@ -1,13 +1,18 @@
 import sqlite3
 
 
-def get_user(username):
-    """Vulnerable to SQL injection — Bandit B608."""
-    conn = sqlite3.connect("users.db")
-    cursor = conn.cursor()
-    query = "SELECT * FROM users WHERE username = '" + username + "'"
-    cursor.execute(query)
-    return cursor.fetchall()
+def get_user(requester_username, username):
+    """Return the authenticated user's own non-sensitive profile fields."""
+    if requester_username != username:
+        raise PermissionError("cannot access another user's record")
+
+    with sqlite3.connect("users.db") as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT username FROM users WHERE username = ?",
+            (username,),
+        )
+        return cursor.fetchall()
 
 
 def login(user, password):
